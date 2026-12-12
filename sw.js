@@ -1,5 +1,5 @@
 // 一度開けば電波がなくても起動できるようにするためのキャッシュ
-const CACHE = 'posting-counter-v2';
+const CACHE = 'posting-counter-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

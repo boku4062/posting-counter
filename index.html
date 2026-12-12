@@ -66,6 +66,10 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
 .acts button{height:50px;border-radius:25px;font-weight:700;background:#3a3a3c}
 .acts .del{background:#3b1a18;color:#ff6961}
 .acts .ok{background:var(--acc);color:#000}
+.acts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ctext{display:block;width:100%;max-height:38dvh;padding:12px 14px;border:0;border-radius:14px;background:#2c2c2e;color:#fff;font-family:inherit;font-size:17px;line-height:1.6;resize:none;-webkit-user-select:text;user-select:text}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:8px 0 10px;font-weight:600}
+.chk input{width:22px;height:22px;margin:0;accent-color:var(--acc)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:8px 8px 8px 18px;border-radius:26px;background:#3a3a3c;box-shadow:0 8px 28px rgba(0,0,0,.6);font-size:15px;white-space:nowrap}
 #toast[hidden]{display:none}
 #toast span{overflow:hidden;text-overflow:ellipsis}
@@ -107,6 +111,18 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
       <button class="del" id="edel">削除</button>
       <button id="ecancel">やめる</button>
       <button class="ok" id="esave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="csheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="ctitle">
+    <h3 id="ctitle">集計をコピー</h3>
+    <textarea id="ctext" readonly rows="5" aria-label="コピーする内容"></textarea>
+    <label class="chk"><input type="checkbox" id="cwith">押した時刻も入れる</label>
+    <div class="acts two">
+      <button id="cclose">閉じる</button>
+      <button class="ok" id="cdo">コピーする</button>
     </div>
   </div>
 </div>
@@ -275,26 +291,57 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
     toast(`${KMAP[last.k] ? KMAP[last.k].n : ''} ${last.t.slice(0, 5)} を取り消し`, true);
   });
 
-  $('copy').addEventListener('click', () => {
+  // ---- 集計のコピー（内容を見てからコピー。長押しで選んでのコピペもできる） ----
+  const CK = 'postingCounter.copyWithTimes';
+  try { $('cwith').checked = localStorage.getItem(CK) === '1'; } catch (_) {}
+
+  function summaryText(withTimes) {
     const list = dayList(cur).sort(byTime);
     const cnt = Object.fromEntries(KINDS.map(o => [o.k, 0]));
     for (const x of list) if (x.k in cnt) cnt[x.k]++;
-    const lines = [
-      dateLabel(cur),
-      ...KINDS.map(o => `${o.n} ${cnt[o.k]}`)
-    ];
-    if (list.length) {
-      lines.push('', `時間 ${list[0].t.slice(0, 5)}〜${list[list.length - 1].t.slice(0, 5)}`, '', '履歴');
+    const lines = [dateLabel(cur), ...KINDS.map(o => `${o.n} ${cnt[o.k]}`)];
+    if (withTimes && list.length) {
+      lines.push('', `時間 ${list[0].t.slice(0, 5)}〜${list[list.length - 1].t.slice(0, 5)}`, '');
       for (const x of list) lines.push(`${x.t.slice(0, 5)} ${KMAP[x.k] ? KMAP[x.k].n : ''}`);
     }
-    const text = lines.join('\n');
-    const done = () => toast('コピーしました');
-    const fail = () => toast('コピーできませんでした');
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
-      else fail();
-    } catch (_) { fail(); }
+    return lines.join('\n');
+  }
+  function fillCopy() {
+    const t = summaryText($('cwith').checked);
+    $('ctext').value = t;
+    $('ctext').rows = Math.min(t.split('\n').length, 14);
+  }
+  function closeCopy() { $('csheet').hidden = true; }
+
+  $('copy').addEventListener('click', () => {
+    fillCopy();
+    $('csheet').hidden = false;
   });
+  $('cwith').addEventListener('change', () => {
+    try { localStorage.setItem(CK, $('cwith').checked ? '1' : '0'); } catch (_) {}
+    fillCopy();
+  });
+  $('cdo').addEventListener('click', () => {
+    const text = $('ctext').value;
+    const ok = () => { closeCopy(); toast('コピーしました。貼り付けできます'); };
+    const fallback = () => {
+      const ta = $('ctext');
+      let done = false;
+      try {
+        ta.focus();
+        ta.setSelectionRange(0, ta.value.length);
+        done = document.execCommand('copy');
+      } catch (_) {}
+      ta.blur();
+      if (done) ok(); else toast('文字を長押しして選び、コピーしてください');
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+      else fallback();
+    } catch (_) { fallback(); }
+  });
+  $('cclose').addEventListener('click', closeCopy);
+  $('csheet').addEventListener('click', e => { if (e.target === $('csheet')) closeCopy(); });
 
   $('prev').addEventListener('click', () => shift(-1));
   $('next').addEventListener('click', () => shift(1));
@@ -344,7 +391,11 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
   });
   $('ecancel').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('sheet').hidden) closeSheet();
+    if (!$('csheet').hidden) closeCopy();
+  });
 
   // ---- 日付の変わり目・別タブでの変更に追従 ----
   function refreshDay() {
