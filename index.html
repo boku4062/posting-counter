@@ -28,11 +28,9 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
 .date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0}
 #today{flex:none;height:44px;padding:0 14px;border-radius:22px;background:var(--acc);color:#000;font-weight:700}
 #today[hidden]{display:none}
-.disp{padding:4px 4px 10px;text-align:right}
-.tot{font-size:clamp(56px,19vw,92px);font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.meta{display:flex;justify-content:space-between;gap:8px;color:var(--sub);font-size:14px;min-height:20px}
-.warn{color:var(--acc);font-weight:600}
-.grid{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:10px;height:clamp(240px,44dvh,420px)}
+.warn{margin:0;padding:8px 4px 0;color:var(--acc);font-weight:600;font-size:14px;text-align:center}
+.warn[hidden]{display:none}
+.grid{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:10px;height:clamp(240px,46dvh,440px);margin-top:12px}
 .key{border-radius:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:14px 16px 12px;text-align:left}
 .key:active{filter:brightness(1.3)}
 .lb{font-size:clamp(17px,5.4vw,22px);font-weight:700;letter-spacing:.02em}
@@ -41,15 +39,18 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
 .tools button{height:48px;border-radius:24px;background:var(--panel);font-weight:600}
 .tools button:disabled{opacity:.35;cursor:default}
 .hist{flex:1 1 0;min-height:96px;display:flex;flex-direction:column;margin-top:12px;background:var(--panel);border-radius:20px 20px 0 0;overflow:hidden}
-.hist h2{margin:0;padding:12px 16px 8px;font-size:15px;font-weight:600;color:var(--sub);display:flex;justify-content:space-between}
+.hist h2{margin:0;padding:12px 16px 10px;font-size:15px;font-weight:600;color:var(--sub);display:flex;justify-content:space-between;align-items:baseline}
+.hist h2 small{font-size:13px;font-weight:400}
 .hist ol{flex:1;list-style:none;margin:0;padding:0 0 calc(12px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.row{width:100%;height:50px;display:flex;align-items:center;gap:12px;padding:0 16px;background:none;border-top:1px solid var(--line);text-align:left}
+.hr{padding:12px 16px 6px;font-size:13px;font-weight:700;color:var(--sub);background:#161618;border-top:1px solid var(--line)}
+.row{width:100%;height:54px;display:flex;align-items:center;gap:16px;padding:0 16px;background:none;border-top:1px solid var(--line);text-align:left}
+.hr+li .row{border-top:0}
 .row:active{background:#2c2c2e}
-.row .tm{flex:none;width:5.4em;font-size:17px;font-variant-numeric:tabular-nums}
-.row i{flex:none;width:12px;height:12px;border-radius:50%}
-.row .nm{flex:1;font-weight:600}
-.row .no{color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
-.row .ch{color:#48484a;font-size:20px}
+.row .tm{flex:none;width:3.2em;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+.tag{min-width:6.2em;padding:5px 14px;border-radius:999px;font-size:16px;font-weight:700;text-align:center}
+.row.new{animation:flash 1s ease-out}
+@keyframes flash{from{background:#3a3a3c}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.row.new{animation:none}}
 .empty{padding:14px 16px;color:var(--sub);font-size:15px;border-top:1px solid var(--line)}
 .sheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
 .sheet[hidden]{display:none}
@@ -70,7 +71,7 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
 #toast span{overflow:hidden;text-overflow:ellipsis}
 #toast button{flex:none;height:36px;padding:0 12px;border-radius:18px;background:none;color:var(--acc);font-weight:700}
 #toast button[hidden]{display:none}
-@media (max-height:640px){.grid{height:clamp(200px,40dvh,360px)}.tot{font-size:52px}}
+@media (max-height:640px){.grid{height:clamp(200px,42dvh,360px)}}
 </style>
 </head>
 <body>
@@ -82,10 +83,7 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
     <button id="today" hidden>今日</button>
   </header>
 
-  <div class="disp">
-    <div class="tot" id="total">0</div>
-    <div class="meta"><span id="note"></span><span id="span"></span></div>
-  </div>
+  <p class="warn" id="warn" hidden>※ 今日ではない日付に記録されます</p>
 
   <div class="grid" id="grid"></div>
 
@@ -95,7 +93,7 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
   </div>
 
   <section class="hist">
-    <h2><span>押した時刻</span><span id="hcount"></span></h2>
+    <h2><span>押した時刻</span><small id="hint">押すと修正できます</small></h2>
     <ol id="list"></ol>
   </section>
 </div>
@@ -104,7 +102,7 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="stitle">
     <h3 id="stitle">記録を編集</h3>
     <div class="seg" id="seg"></div>
-    <label class="fld">時刻<input type="time" step="1" id="etime"></label>
+    <label class="fld">時刻<input type="time" id="etime"></label>
     <div class="acts">
       <button class="del" id="edel">削除</button>
       <button id="ecancel">やめる</button>
@@ -171,34 +169,35 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
   ).join('');
 
   // ---- 描画 ----
+  let freshId = null;   // 押した直後の行を一瞬光らせる
+
   function render() {
     const today = todayStr();
     const list = dayList(cur).sort(byTime);
     const cnt = Object.fromEntries(KINDS.map(o => [o.k, 0]));
-    const ord = new Map();
-    for (const x of list) { if (x.k in cnt) { cnt[x.k]++; ord.set(x.i, cnt[x.k]); } }
+    for (const x of list) if (x.k in cnt) cnt[x.k]++;
 
     for (const o of KINDS) $('c-' + o.k).textContent = cnt[o.k];
-    $('total').textContent = list.length;
     $('dlabel').textContent = dateLabel(cur) + (cur === today ? ' 今日' : '');
     $('dpick').value = cur;
     $('dpick').max = today;
     $('next').disabled = cur >= today;
     $('today').hidden = cur === today;
+    $('warn').hidden = cur === today;
     $('undo').disabled = list.length === 0;
+    $('hint').hidden = list.length === 0;
 
-    const note = $('note');
-    if (cur !== today) { note.textContent = '※ この日付に記録されます'; note.className = 'warn'; }
-    else { note.textContent = '合計'; note.className = ''; }
-    $('span').textContent = list.length ? `${list[0].t.slice(0, 5)} 〜 ${list[list.length - 1].t.slice(0, 5)}` : '';
-    $('hcount').textContent = list.length ? list.length + '件' : '';
-
-    $('list').innerHTML = list.length
-      ? list.slice().reverse().map(x => {
-          const o = KMAP[x.k] || { n: '?', bg: '#555' };
-          return `<li><button class="row" data-i="${esc(x.i)}"><span class="tm">${esc(x.t)}</span><i style="background:${o.bg}"></i><span class="nm">${esc(o.n)}</span><span class="no">${ord.get(x.i) || ''}件目</span><span class="ch">›</span></button></li>`;
-        }).join('')
-      : '<li class="empty">まだ記録がありません。上のボタンを押すと、ここに時刻が残ります。</li>';
+    // 新しい順に並べ、「〇時台」で区切る
+    let html = '';
+    let hour = '';
+    for (const x of list.slice().reverse()) {
+      const h = x.t.slice(0, 2);
+      if (h !== hour) { hour = h; html += `<li class="hr">${Number(h)}時台</li>`; }
+      const o = KMAP[x.k] || { n: '?', bg: '#555', fg: '#fff' };
+      html += `<li><button class="row${x.i === freshId ? ' new' : ''}" data-i="${esc(x.i)}"><span class="tm">${esc(x.t.slice(0, 5))}</span><span class="tag" style="background:${o.bg};color:${o.fg}">${esc(o.n)}</span></button></li>`;
+    }
+    $('list').innerHTML = html || '<li class="empty">まだ記録がありません。上のボタンを押すと、ここに時刻が残ります。</li>';
+    freshId = null;
   }
 
   function setDay(d) {
@@ -254,10 +253,13 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
     if (!b) return;
     const now = new Date();
     if (follow && cur !== ymd(now)) cur = ymd(now);
-    db.e.push({ i: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), d: cur, t: hms(now), k: b.dataset.k, c: now.getTime() });
+    const id = now.getTime().toString(36) + Math.random().toString(36).slice(2, 6);
+    db.e.push({ i: id, d: cur, t: hms(now), k: b.dataset.k, c: now.getTime() });
     save();
     haptic();
+    freshId = id;
     render();
+    $('list').scrollTop = 0;
     if (!calm.matches && b.animate) {
       b.animate([{ transform: 'scale(.95)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'ease-out' });
     }
@@ -279,12 +281,11 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
     for (const x of list) if (x.k in cnt) cnt[x.k]++;
     const lines = [
       dateLabel(cur),
-      ...KINDS.map(o => `${o.n} ${cnt[o.k]}`),
-      `合計 ${list.length}`
+      ...KINDS.map(o => `${o.n} ${cnt[o.k]}`)
     ];
     if (list.length) {
       lines.push('', `時間 ${list[0].t.slice(0, 5)}〜${list[list.length - 1].t.slice(0, 5)}`, '', '履歴');
-      for (const x of list) lines.push(`${x.t} ${KMAP[x.k] ? KMAP[x.k].n : ''}`);
+      for (const x of list) lines.push(`${x.t.slice(0, 5)} ${KMAP[x.k] ? KMAP[x.k].n : ''}`);
     }
     const text = lines.join('\n');
     const done = () => toast('コピーしました');
@@ -312,7 +313,7 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
     if (!editing) return;
     editKind = editing.k;
     markSeg();
-    $('etime').value = editing.t;
+    $('etime').value = editing.t.slice(0, 5);
     $('stitle').textContent = dateLabel(editing.d) + ' の記録';
     $('sheet').hidden = false;
   });
@@ -325,10 +326,9 @@ header{display:flex;align-items:center;gap:8px;padding-top:8px}
   $('esave').addEventListener('click', () => {
     if (!editing) return;
     const v = $('etime').value;
+    // 時刻を変えたときだけ書き換える（変えなければ元の並び順を保つ）
     if (/^\d{2}:\d{2}/.test(v) && v.slice(0, 5) !== editing.t.slice(0, 5)) {
-      editing.t = v.length >= 8 ? v.slice(0, 8) : v.slice(0, 5) + ':00';
-    } else if (/^\d{2}:\d{2}:\d{2}/.test(v)) {
-      editing.t = v.slice(0, 8);
+      editing.t = v.slice(0, 5) + ':00';
     }
     editing.k = editKind;
     save(); closeSheet(); render();
